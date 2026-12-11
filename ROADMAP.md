@@ -6,12 +6,12 @@ This is a public direction-of-travel list, not a promise or release schedule. It
 
 - [ ] Keep the 26.1.x, 26.2.x and 26.3.x source targets documented separately.
 - [ ] Publish a matching source tag/commit for every downloadable Modrinth release.
-- [ ] Attach SHA-256 checksums to each published release file.
-- [ ] Link a VirusTotal report for the exact release artifact when a scan is performed.
+- [x] Generate SHA-256 checksums for GitHub release assets automatically.
+- [x] Add an optional VirusTotal scan step for GitHub release JAR assets (requires the maintainer to configure `VIRUSTOTAL_API_KEY`).
 - [ ] Keep command and permission documentation synchronized with each version's `plugin.yml` and source notes.
 - [ ] Add screenshots or a short demonstration video showing setup and core workflows.
 - [ ] Review and respond to actionable GitHub issues and community feedback.
-- [ ] Resolve the MIT-versus-ARR licensing mismatch across GitHub and Modrinth.
+- [x] Align GitHub licensing with the Modrinth ARR listing.
 
 ## Suggest an improvement
 

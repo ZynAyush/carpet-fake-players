@@ -148,9 +148,9 @@ The resulting JAR is written to that project's `build/libs/` directory. Build ea
 
 ## Release verification
 
-The Modrinth page is the current download location. The GitHub repository currently has no published GitHub Releases, so there are no GitHub release assets or per-release checksums to verify here yet.
+Published downloads are available on [Modrinth](https://modrinth.com/plugin/carpetfakeplayer/versions). GitHub release verification is automated for future GitHub Releases: the workflow generates SHA-256 checksums for attached release assets and can submit JAR files to VirusTotal when the repository secret `VIRUSTOTAL_API_KEY` is configured.
 
-For future downloadable release files, publish a `SHA256SUMS.txt` alongside each JAR and link a VirusTotal report for the exact uploaded file. A checksum confirms file identity; it does not prove that a file is safe. VirusTotal results are automated signals and should not be treated as a guarantee. Never claim a scan was performed unless the exact release file was submitted and the report is linked.
+A checksum confirms that a file matches the published digest; it does not prove the file is harmless. VirusTotal results are automated signals, not a guarantee of safety. A scan report should always be checked for the exact file hash. No scan should be described as completed unless the workflow has actually run and published its report.
 
 ## Source and download links
 
@@ -158,16 +158,13 @@ For future downloadable release files, publish a `SHA256SUMS.txt` alongside each
 - [Modrinth downloads and version history](https://modrinth.com/plugin/carpetfakeplayer)
 - [GitHub issues](https://github.com/ZynAyush/carpet-fake-players/issues)
 
-Use the GitHub repository for source, documentation and issue tracking. Use Modrinth for published plugin downloads. Each future release announcement should identify its matching source tag or commit so users can trace the binary back to the code.
+Use GitHub for source, documentation and issue tracking; use Modrinth for published plugin downloads. Each future GitHub release should identify its matching source tag or commit so users can trace the binary back to the code.
 
-## Licensing — action required
+## License
 
-There is currently a licensing mismatch that needs the maintainer's explicit decision:
+Carpet Fake Players is **All Rights Reserved (ARR)**. Copyright (c) 2026 ZynAyush. No permission is granted to copy, modify, redistribute, sublicense or sell the project without prior written permission, except where a separate written agreement or applicable law permits it. See [LICENSE.txt](LICENSE.txt).
 
-- The GitHub repository contains an [MIT LICENSE](LICENSE).
-- The [Modrinth project page](https://modrinth.com/plugin/carpetfakeplayer) currently displays **ARR (All Rights Reserved)**.
-
-These labels communicate different permissions. This README does not reinterpret either license or claim that one automatically overrides the other. Until the terms are aligned, users should not assume the Modrinth download is MIT-licensed or that ARR replaces the repository's MIT license. The maintainer should decide whether the source and distributed JAR are intended to share one license or have clearly separated terms, then update both platforms consistently.
+Third-party components remain subject to their own licenses and notices.
 
 ## Bug reports and feedback
 
