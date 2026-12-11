@@ -1,43 +1,46 @@
 # Carpet Fake Players
 
-Carpet Fake Players is a Paper and Purpur plugin for spawning and managing server-side fake players. Players can manage their own bots when given the right permissions; server operators keep the administrative controls.
+Carpet Fake Players is a Paper and Purpur plugin for spawning and managing server-side fake players. Players can manage bots they own when granted the relevant permissions; server operators retain administrative controls.
 
-**Downloads:** [Modrinth](https://modrinth.com/plugin/carpetfakeplayer)  
-**Source:** https://github.com/ZynAyush/carpet-fake-players  
-**Platforms:** Paper and Purpur  
-**Java:** 25
+<p align="center">
+  <a href="https://modrinth.com/plugin/carpetfakeplayer"><strong>Download on Modrinth</strong></a> ·
+  <a href="https://github.com/ZynAyush/carpet-fake-players/issues">Report a bug</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
-## Supported versions
+| Project detail | Support |
+|---|---|
+| Server software | Paper and Purpur |
+| Java | 25 |
+| Minecraft | 26.1.x, 26.2, 26.3 |
+| Download | [Modrinth project](https://modrinth.com/plugin/carpetfakeplayer) |
+| Source code | [GitHub repository](https://github.com/ZynAyush/carpet-fake-players) |
 
-| Minecraft | Server | Java |
-|---|---|---|
-| 26.1.x | Paper / Purpur | 25 |
-| 26.2 | Paper / Purpur | 25 |
-| 26.3 | Paper / Purpur | 25 |
+> **Use the matching build.** These builds use version-specific server internals. Install the JAR for your exact Minecraft version. Spigot, standalone Bukkit and Folia are not listed as supported.
 
-The builds use version-specific server internals. Install the JAR that matches the server's Minecraft version. Spigot, standalone Bukkit and Folia are not listed as supported.
-
-## What it can do
+## Features
 
 - Spawn fake players and assign ownership.
-- Set global and per-player bot limits.
-- Save bot inventories and restore saved bots where the configured rejoin rules allow it.
-- Control a bot's hotbar, offhand, equipment and sneaking state.
+- Configure global and per-player bot limits.
+- Save bot inventories and restore saved bots according to the configured rejoin rules.
+- Control hotbar slots, offhand items, equipment and sneaking.
 - Run single, continuous or interval-based attack and item-use actions.
-- Apply skins by player name.
+- Apply skins using player names.
 - Configure gravity, collision, knockback and item pickup.
-- Manage administrator-owned original bots.
+- Manage administrator-owned original bots and grant/revoke access.
 - Integrate with LuckPerms and AuthMe.
 
-## Install
+## Installation
 
-1. Open the [Modrinth page](https://modrinth.com/plugin/carpetfakeplayer).
-2. Download the release for the exact Minecraft version on your server.
-3. Stop the Paper or Purpur server.
-4. Put the JAR in `plugins/` and start the server again.
-5. Review `plugins/Carpet Fake Players/config.yml` before opening the feature to players.
+1. Check your server's Minecraft version and confirm it is running Paper or Purpur with Java 25.
+2. Open the [Modrinth project](https://modrinth.com/plugin/carpetfakeplayer) and download the file for that exact Minecraft version.
+3. Stop the server and make a backup.
+4. Place the downloaded JAR in the server's `plugins/` directory.
+5. Start the server and review the generated `plugins/Carpet Fake Players/config.yml`.
+6. Grant permissions deliberately. Test configuration changes on a staging server when possible.
 
-Back up the server before changing plugins or configuration. Test major changes on a staging server when possible.
+Do not use a build for a different Minecraft version. If startup fails, include the full relevant console error in a [GitHub issue](https://github.com/ZynAyush/carpet-fake-players/issues).
 
 ## Commands
 
@@ -81,6 +84,8 @@ The command root is `/bot`.
 /bot use <name> stop
 ```
 
+Single-action mode is the default for attack and item use. Repeating actions run on the server tick loop. If a player owns exactly one active bot, supported bot-control commands can target it without a name; specify the name when they own multiple bots.
+
 ### Original bots
 
 ```text
@@ -89,42 +94,90 @@ The command root is `/bot`.
 /bot original revoke <player>
 ```
 
-The version folders contain their own command notes. Check the matching README if a command differs between game versions.
+Command availability can vary by version. The version-specific source README files are the reference for commands supported by each build:
+
+- [Minecraft 26.1.x source notes](Carpet-Fake-Players-26.1-source/README.md)
+- [Minecraft 26.2 source notes](Carpet-Fake-Players-26.2-source/README.md)
+- [Minecraft 26.3 source notes](Carpet-Fake-Players-26.3-source/README.md)
 
 ## Permissions
 
-| Permission | Purpose |
-|---|---|
-| `bot.*` | All plugin permissions |
-| `bot.admin` | Administrative controls |
-| `bot.player` | Controls for bots the player owns |
-| `bot.action` | Attack and item-use actions |
-| `bot.use` | Standard controls for owned bots |
-| `bot.rejoin` | Rejoin saved bots |
-| `bot.kill-other` | Remove another player's bot |
-| `bot.original` | Manage original bots |
-| `bot.original.grant` | Grant or revoke original-bot access |
-| `bot.reload` | Reload configuration |
-| `bot.mine` | Administrator-only mining action |
+| Permission | Purpose | Default in plugin metadata |
+|---|---|---|
+| `bot.*` | Parent permission for all plugin permissions | false |
+| `bot.admin` | Administrative controls | op |
+| `bot.player` | Normal controls for bots owned by the player | false |
+| `bot.action` | Attack and item-use actions | false |
+| `bot.use` | Standard controls for owned bots | false |
+| `bot.rejoin` | Rejoin the player's own saved bot | false |
+| `bot.kill-other` | Remove another player's bot | op |
+| `bot.original` | Create protected original bots | op |
+| `bot.original.grant` | Grant or revoke original-bot access through LuckPerms | op |
+| `bot.reload` | Reload plugin configuration | op |
+| `bot.mine` | Administrator-only mining action | op |
 
-Ownership checks are separate from command permissions. A player with a general command permission cannot automatically control someone else's bot.
+`bot.admin` inherits the administrative child permissions declared in `plugin.yml`. `bot.player` includes the normal owned-bot and rejoin permissions; `bot.action` includes the normal use permission. Ownership checks are separate from permission checks: a general command permission does not automatically grant control over another player's bot. Review the matching version's `plugin.yml` before assigning permissions on a production server.
+
+## Compatibility
+
+| Minecraft version | Server software | Java | Source folder |
+|---|---|---:|---|
+| 26.1.x | Paper / Purpur | 25 | `Carpet-Fake-Players-26.1-source/` |
+| 26.2.x | Paper / Purpur | 25 | `Carpet-Fake-Players-26.2-source/` |
+| 26.3.x | Paper / Purpur | 25 | `Carpet-Fake-Players-26.3-source/` |
+
+The version-specific builds use server internals and are not interchangeable. Folia and non-Paper server implementations are not listed as supported. Check the [Modrinth version list](https://modrinth.com/plugin/carpetfakeplayer/versions) for currently published files; a source folder in GitHub does not by itself mean a matching release is published.
 
 ## Build from source
 
-Each Minecraft target has a separate Gradle project:
+Each Minecraft target has a separate Gradle project. Use JDK 25 and run the command from the matching source folder.
 
-| Minecraft | Source folder |
-|---|---|
-| 26.1.x | `Carpet-Fake-Players-26.1-source/` |
-| 26.2 | `Carpet-Fake-Players-26.2-source/` |
-| 26.3 | `Carpet-Fake-Players-26.3-source/` |
+Windows:
 
-Use JDK 25. From the folder for your target version, run `gradlew.bat clean build` on Windows or `./gradlew clean build` on Linux/macOS. The JAR is written to `build/libs/`.
+```powershell
+.\gradlew.bat clean build
+```
 
-## Bug reports
+Linux/macOS:
 
-Open an issue in this repository and include the Minecraft version, Paper/Purpur build, Java version, plugin version, relevant configuration, related plugins and a full error log. Remove server addresses, tokens and other private information before posting.
+```bash
+./gradlew clean build
+```
 
-## License
+The resulting JAR is written to that project's `build/libs/` directory. Build each version separately and test it on the matching Paper/Purpur version. A successful local build is not a substitute for a server compatibility test.
 
-See [LICENSE](LICENSE) for the terms that apply to this source repository.
+## Release verification
+
+The Modrinth page is the current download location. The GitHub repository currently has no published GitHub Releases, so there are no GitHub release assets or per-release checksums to verify here yet.
+
+For future downloadable release files, publish a `SHA256SUMS.txt` alongside each JAR and link a VirusTotal report for the exact uploaded file. A checksum confirms file identity; it does not prove that a file is safe. VirusTotal results are automated signals and should not be treated as a guarantee. Never claim a scan was performed unless the exact release file was submitted and the report is linked.
+
+## Source and download links
+
+- [GitHub source repository](https://github.com/ZynAyush/carpet-fake-players)
+- [Modrinth downloads and version history](https://modrinth.com/plugin/carpetfakeplayer)
+- [GitHub issues](https://github.com/ZynAyush/carpet-fake-players/issues)
+
+Use the GitHub repository for source, documentation and issue tracking. Use Modrinth for published plugin downloads. Each future release announcement should identify its matching source tag or commit so users can trace the binary back to the code.
+
+## Licensing — action required
+
+There is currently a licensing mismatch that needs the maintainer's explicit decision:
+
+- The GitHub repository contains an [MIT LICENSE](LICENSE).
+- The [Modrinth project page](https://modrinth.com/plugin/carpetfakeplayer) currently displays **ARR (All Rights Reserved)**.
+
+These labels communicate different permissions. This README does not reinterpret either license or claim that one automatically overrides the other. Until the terms are aligned, users should not assume the Modrinth download is MIT-licensed or that ARR replaces the repository's MIT license. The maintainer should decide whether the source and distributed JAR are intended to share one license or have clearly separated terms, then update both platforms consistently.
+
+## Bug reports and feedback
+
+[Open an issue](https://github.com/ZynAyush/carpet-fake-players/issues/new/choose) and include:
+
+- Minecraft version and Paper/Purpur build
+- Plugin version and Java version
+- Steps to reproduce and expected vs. actual behaviour
+- Relevant configuration (remove secrets and private server details)
+- Full relevant console error or stack trace
+- Other plugins that may affect the behaviour
+
+Use the feature-request template for suggestions. Please do not post server addresses, access tokens, personal information or private player data.
