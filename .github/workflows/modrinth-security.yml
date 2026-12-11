@@ -1,0 +1,142 @@
+name: Modrinth release security verification
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify published plugin JARs
+    runs-on: ubuntu-latest
+    env:
+      VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Download published Modrinth files or GitHub release assets
+        shell: bash
+        run: |
+          mkdir -p verified-files
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            gh release download "$RELEASE_TAG" --repo "$GH_REPO" --dir verified-files
+          else
+            python - <<'PY'
+            import json, pathlib, urllib.request
+            api = 'https://api.modrinth.com/v2/project/carpetfakeplayer/version'
+            req = urllib.request.Request(api, headers={'User-Agent': 'ZynAyush/CarpetFakePlayers-security-check/1.0'})
+            with urllib.request.urlopen(req, timeout=30) as response:
+                versions = json.load(response)
+            out = pathlib.Path('verified-files')
+            count = 0
+            for version in versions:
+                for file in version.get('files', []):
+                    filename = file.get('filename', '')
+                    if not filename.lower().endswith('.jar'):
+                        continue
+                    url = file.get('url')
+                    if not url:
+                        continue
+                    request = urllib.request.Request(url, headers={'User-Agent': 'ZynAyush/CarpetFakePlayers-security-check/1.0'})
+                    with urllib.request.urlopen(request, timeout=90) as response:
+                        data = response.read()
+                    (out / filename).write_bytes(data)
+                    count += 1
+            if count == 0:
+                raise SystemExit('No JAR files were returned by the Modrinth project API.')
+            print(f'Downloaded {count} published JAR file(s) from Modrinth.')
+            PY
+          fi
+          if ! find verified-files -maxdepth 1 -type f -name '*.jar' | grep -q .; then
+            echo 'No JAR assets found to verify.'
+            exit 1
+          fi
+
+      - name: Generate SHA-256 manifest and VirusTotal reports
+        shell: bash
+        run: |
+          python - <<'PY'
+          import glob, hashlib, json, os, pathlib, time, urllib.error, urllib.request
+
+          files = sorted(glob.glob('verified-files/*.jar'))
+          lines = []
+          reports = ['# VirusTotal scan reports', '', 'Reports are for the exact SHA-256 hashes listed below. A clean result is not a guarantee that a file is harmless.', '']
+          summary = ['## Release file integrity', '', '| File | SHA-256 | VirusTotal |', '|---|---|---|']
+          key = os.environ.get('VT_API_KEY', '').strip()
+
+          def vt_request(url, method='GET', data=None, content_type=None):
+              headers = {'x-apikey': key}
+              if content_type:
+                  headers['Content-Type'] = content_type
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  return json.load(response)
+
+          for path in files:
+              name = os.path.basename(path)
+              payload = pathlib.Path(path).read_bytes()
+              digest = hashlib.sha256(payload).hexdigest()
+              lines.append(f'{digest}  {name}')
+              report_url = f'https://www.virustotal.com/gui/file/{digest}/detection'
+              status = 'Not scanned — configure the VIRUSTOTAL_API_KEY repository secret.'
+
+              if key:
+                  try:
+                      try:
+                          existing = vt_request(f'https://www.virustotal.com/api/v3/files/{digest}')
+                          analysis_id = None
+                          stats = existing.get('data', {}).get('attributes', {}).get('last_analysis_stats', {})
+                          if stats:
+                              status = f"Existing report: {stats.get('malicious', 0)} malicious, {stats.get('suspicious', 0)} suspicious"
+                      except urllib.error.HTTPError as error:
+                          if error.code != 404:
+                              raise
+                          boundary = '----CarpetFakePlayersVTBoundary'
+                          body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: application/java-archive\r\n\r\n').encode() + payload + f'\r\n--{boundary}--\r\n'.encode()
+                          uploaded = vt_request('https://www.virustotal.com/api/v3/files', 'POST', body, f'multipart/form-data; boundary={boundary}')
+                          analysis_id = uploaded.get('data', {}).get('id')
+                          result = {}
+                          for _ in range(60):
+                              result = vt_request(f'https://www.virustotal.com/api/v3/analyses/{analysis_id}')
+                              attrs = result.get('data', {}).get('attributes', {})
+                              if attrs.get('status') == 'completed':
+                                  stats = attrs.get('stats', {})
+                                  status = f"{stats.get('malicious', 0)} malicious, {stats.get('suspicious', 0)} suspicious"
+                                  break
+                              time.sleep(10)
+                          else:
+                              status = 'Scan submitted; analysis still pending. Open the report link.'
+                  except Exception as error:
+                      status = f'Scan error: {type(error).__name__}: {error}'
+
+              reports.extend([f'## {name}', f'- SHA-256: `{digest}`', f'- VirusTotal: {report_url}', f'- Result: {status}', ''])
+              summary.append(f'| `{name}` | `{digest}` | [{status}]({report_url}) |')
+
+          pathlib.Path('verified-files/SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          pathlib.Path('verified-files/VIRUSTOTAL-REPORTS.md').write_text('\n'.join(reports) + '\n', encoding='utf-8')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as output:
+              output.write('\n'.join(summary) + '\n')
+          print('\n'.join(summary))
+          PY
+
+      - name: Upload verification files as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: carpet-fake-players-security-reports
+          path: |
+            verified-files/SHA256SUMS.txt
+            verified-files/VIRUSTOTAL-REPORTS.md
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Attach verification files to GitHub Release
+        if: ${{ github.event_name == 'release' }}
+        run: gh release upload "$RELEASE_TAG" verified-files/SHA256SUMS.txt verified-files/VIRUSTOTAL-REPORTS.md --repo "$GH_REPO" --clobber
+
+      - name: Explain skipped VirusTotal scans
+        if: ${{ env.VT_API_KEY == '' }}
+        run: echo 'SHA-256 checksums were generated. VirusTotal scanning was skipped because VIRUSTOTAL_API_KEY is not configured.'
